@@ -1,0 +1,45 @@
+from sqlalchemy import create_engine, Column, Integer, String, DateTime, ForeignKey
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, relationship
+from datetime import datetime
+
+SQLALCHEMY_DATABASE_URL = "sqlite:///./unstuck.db"
+
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base = declarative_base()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+class Goal(Base):
+    __tablename__ = "goals"
+
+    id = Column(Integer, primary_key=True, index=True)
+    goal_text = Column(String, nullable=False)
+    time_available = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    actions = relationship("Action", back_populates="goal")
+
+
+class Action(Base):
+    __tablename__ = "actions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    goal_id = Column(Integer, ForeignKey("goals.id"))
+    action_text = Column(String, nullable=False)
+    time_estimate = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    completed = Column(Integer, default=0)
+    
+    goal = relationship("Goal", back_populates="actions")
